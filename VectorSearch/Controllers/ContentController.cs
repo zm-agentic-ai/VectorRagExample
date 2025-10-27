@@ -31,10 +31,10 @@ namespace VectorSearch.Controllers
             if (string.IsNullOrWhiteSpace(request.Content))
                 return BadRequest("Content is required.");
 
-            // 1️ Generate Embedding Vector
+            // 1 - Generate Embedding Vector
             var vector = await _embeddingService.CreateEmbeddingAsync(request.Content);
 
-            // 2️ Create MongoDB Document
+            // 2 - Create MongoDB Document
             var document = new BsonDocument
                 {
                     { "text", request.Content },
@@ -53,10 +53,10 @@ namespace VectorSearch.Controllers
             if (string.IsNullOrWhiteSpace(request.Query))
                 return BadRequest("Query is required.");
 
-            // 1️ Embed the query using your embedding service
+            // 1 - Embed the query using your embedding service
             var queryVector = await _embeddingService.CreateEmbeddingAsync(request.Query);
 
-            // 2️ Vector search pipeline using $vectorSearch
+            // 2 - Vector search pipeline using $vectorSearch
             var pipeline = new[]
             {
                 new BsonDocument("$vectorSearch", new BsonDocument
@@ -76,7 +76,7 @@ namespace VectorSearch.Controllers
 
              };
 
-            // 3️ Execute the aggregation
+            // 3 - Execute the aggregation
             var cursor = await _collection.AggregateAsync<BsonDocument>(pipeline);
 
             var documents = await cursor.ToListAsync();
@@ -84,7 +84,7 @@ namespace VectorSearch.Controllers
             if (!documents.Any())
                 return NotFound("No relevant content found.");
 
-            // 3️ Combine retrieved texts as context with checking score above 0.8
+            // 4 - Combine retrieved texts as context with checking score above 0.8
             string context = string.Join("\n", documents
             .Where(d => d.Contains("score") && d["score"].ToDouble() > 0.8)
             .Select(d => d["text"].AsString));
@@ -92,7 +92,7 @@ namespace VectorSearch.Controllers
             if (string.IsNullOrWhiteSpace(context))
                 return NotFound("No relevant content found.");
             
-            // 4️ Use LLM to refine answer
+            // 5 - Use LLM to refine answer
             var prompt = $@"
             You are a helpful assistant. Use the following context to answer the question.
 
